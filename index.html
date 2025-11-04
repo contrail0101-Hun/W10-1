@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>단어 사격장</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+/* ============ 기본 폰트 & 분위기 ============ */
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(to bottom, #5e6368 0%, #3a3f44 60%, #2b2e32 100%);
+  position: relative;
+  overflow: hidden;
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  letter-spacing: 0.02em;
+}
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size: 25px 25px;
+  opacity: 0.35;
+  z-index: 0;
+}
+body::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 40%;
+  background: linear-gradient(to top, rgba(0,0,0,0.4), transparent);
+  z-index: 0;
+}
+
+/* ============ 게임 컨테이너 ============ */
+.game-container {
+  background: rgba(255,255,255,0.92);
+  width: 92%;
+  max-width: 980px;
+  padding: 20px 20px 50px 20px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px #bbb, 4px 4px 0 0 #777;
+  position: relative;
+  z-index: 3;
+}
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  gap: 10px;
+}
+.title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 rgba(0,0,0,0.4);
+}
+.info-box {
+  background: #fff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px #aaa;
+  font-size: 0.85rem;
+  text-shadow: 0.5px 0.5px 0 rgba(0,0,0,0.25);
+}
+.question-box {
+  background: #fff;
+  text-align: center;
+  padding: 16px 10px;
+  border-radius: 10px;
+  margin-bottom: 15px;
+  box-shadow: 0 0 0 2px #aaa;
+  min-height: 60px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-shadow: 0.5px 0.5px 0 rgba(0,0,0,0.25);
+}
+
+/* ============ 초기 품사 선택 화면 ============ */
+.category-screen {
+  position: absolute;
+  inset: 0;
+  background: rgba(31,34,38,0.92);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  justify-content: center;
+  align-items: center;
+  z-index: 50;
+  text-align: center;
+}
+.category-title {
+  color: #fff;
+  font-size: 1.6rem;
+  text-shadow: 1px 1px 0 #000;
+}
+.category-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 90%;
+}
+.category-btn {
+  background: #ffca6b;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px #b1893c, 2px 2px 0 0 #7a5e2a;
+  color: #171d23;
+  min-width: 110px;
+}
+.category-btn:hover {
+  filter: brightness(1.05);
+}
+.random-row {
+  margin-top: 8px;
+}
+.random-btn {
+  background: #ff7659;
+  border: none;
+  padding: 10px 35px;
+  border-radius: 999px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px #d16248, 2px 2px 0 0 #9b4632;
+  color: #fff;
+}
+
+/* ============ 과녁: 가로 배열 ============ */
+.range-area {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.target {
+  flex: 0 0 auto;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    red 0 10%,
+    white 10% 20%,
+    black 20% 30%,
+    white 30% 40%,
+    black 40% 50%,
+    white 50% 100%);
+  box-shadow: 0 0 14px rgba(0,0,0,0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.1s ease, opacity 0.2s ease;
+  position: relative;
+}
+.target:hover {
+  transform: scale(1.04);
+}
+.target-text {
+  background: rgba(255,255,255,0.95);
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 1.35rem;
+  text-align: center;
+  color: #103760;
+  text-shadow: 0 0 3px rgba(255,255,255,0.8);
+}
+
+/* ============ 하단 ============ */
+.bottom { text-align: center; margin-top: 10px; }
+.main-btn {
+  background: #ffca6b;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px #cfa25d, 2px 2px 0 0 #9c8049;
+  margin-bottom: 12px;
+}
+.main-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.message { min-height: 36px; font-weight: 700; color:#222; }
+.flash-message { animation: fadeInOut 2s ease; }
+@keyframes fadeInOut {
+  0% { opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; }
+}
+
+/* ============ 불꽃/이모지 ============ */
+.fireworks-container {
+  position: fixed;
+  top:50%; left:50%;
+  width:180px; height:180px;
+  transform:translate(-50%,-50%);
+  pointer-events:none; z-index:999;
+}
+.firework {
+  position:absolute;
+  width:12px; height:12px;
+  background:#ffcc00;
+  border-radius:50%;
+  animation:explode 1.2s ease-out forwards;
+}
+@keyframes explode {
+  0% { transform:translate(0,0) scale(1); opacity:1; }
+  100% { transform:translate(var(--tx),var(--ty)) scale(0); opacity:0; }
+}
+.cry-emoji {
+  position:fixed; top:55%; left:50%;
+  transform:translate(-50%, -50%);
+  font-size:3rem;
+  animation:fadeInOut 2s ease;
+  pointer-events:none; z-index:999;
+}
+
+/* ============ FPS M4 총 ============ */
+.fps-gun {
+  position:fixed;
+  bottom:-10px;
+  right:-20px;
+  width:240px;
+  height:240px;
+  pointer-events:none;
+  z-index:2;
+  animation:gunBob 3s ease-in-out infinite;
+  transform-origin:bottom right;
+}
+@keyframes gunBob {
+  0% { transform:translateY(0) rotate(0deg); }
+  50% { transform:translateY(-5px) rotate(1deg); }
+  100% { transform:translateY(0) rotate(0deg); }
+}
+.m4-body {
+  position:absolute;
+  bottom:0;
+  right:0;
+  width:210px;
+  height:70px;
+  background:linear-gradient(120deg,#1c1f25,#2e3a45);
+  border-radius:15px 0 0 15px;
+  box-shadow:inset 2px 0 0 rgba(255,255,255,0.1), 0 0 3px rgba(0,0,0,0.5);
+}
+.m4-handle {
+  position:absolute;
+  bottom:0;
+  right:40px;
+  width:50px;
+  height:70px;
+  background:linear-gradient(#2e2e2e,#141414);
+  transform:skewX(-10deg);
+  border-radius:0 0 10px 10px;
+  box-shadow:inset 0 -2px 0 rgba(255,255,255,0.05);
+}
+.m4-mag {
+  position:absolute;
+  bottom:0;
+  right:90px;
+  width:30px;
+  height:50px;
+  background:linear-gradient(#3a3a3a,#222);
+  border-radius:5px;
+  transform:skewY(-10deg);
+  box-shadow:inset 0 -2px rgba(255,255,255,0.05);
+}
+.m4-barrel {
+  position:absolute;
+  bottom:45px;
+  right:200px;
+  width:100px;
+  height:16px;
+  background:#111;
+  border-radius:8px 0 0 8px;
+  box-shadow:inset 3px 0 rgba(255,255,255,0.12);
+}
+.m4-rear-sight {
+  position:absolute;
+  bottom:70px;
+  right:180px;
+  width:18px;
+  height:20px;
+  background:#222;
+  border-radius:2px;
+  box-shadow:inset 0 2px rgba(255,255,255,0.1);
+}
+.m4-front-sight {
+  position:absolute;
+  bottom:58px;
+  right:282px;
+  width:12px;
+  height:24px;
+  background:#222;
+  border-radius:2px;
+  box-shadow:inset 0 2px rgba(255,255,255,0.1);
+}
+.m4-hand {
+  position:absolute;
+  bottom:0;
+  right:30px;
+  width:90px;
+  height:60px;
+  background:linear-gradient(#e6b88a,#d49b63);
+  border-radius:40px 40px 0 0;
+  box-shadow:0 0 0 2px rgba(217,150,100,0.6);
+  transform:translateY(2px);
+}
+
+/* === 총구 화염: 더 크고 강하게 === */
+.muzzle-flash {
+  position: fixed;
+  width: 110px;
+  height: 110px;
+  background: radial-gradient(circle, rgba(255,250,210,1) 0%, rgba(255,190,80,0.85) 40%, rgba(255,140,0,0) 70%);
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(10deg);
+  animation: flashHide 0.25s ease-out forwards;
+  z-index: 999;
+  filter: drop-shadow(0 0 18px rgba(255,200,0,0.9));
+}
+@keyframes flashHide {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(1.7); }
+}
+
+/* 오답: 빗나가는 총알 */
+.bullet-miss {
+  position: fixed;
+  width: 14px;
+  height: 4px;
+  background: #fffbcc;
+  border-radius: 4px;
+  box-shadow: 0 0 5px rgba(255,250,200,0.9);
+  transform-origin: center;
+  animation: bulletMiss 0.55s linear forwards;
+  z-index: 900;
+}
+@keyframes bulletMiss {
+  0% { transform: translate(0,0) rotate(-8deg); opacity: 1; }
+  100% { transform: translate(-140vw, -20px) rotate(-8deg); opacity: 0; }
+}
+
+/* 정답: 목표물로 날아가는 총알 + 잔상 */
+.bullet-hit {
+  position: fixed;
+  width: 14px;
+  height: 4px;
+  background: #fff1a3;
+  border-radius: 4px;
+  box-shadow: 0 0 6px rgba(255,245,180,0.85);
+  transform-origin: left center;
+  z-index: 950;
+}
+.bullet-trail {
+  position: fixed;
+  width: 50px;
+  height: 2px;
+  background: linear-gradient(to left, rgba(255,240,170,0), rgba(255,240,170,0.7));
+  pointer-events: none;
+  z-index: 940;
+  animation: trailFade 0.25s linear forwards;
+}
+@keyframes trailFade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* 깨지는 파편: 더 많이 */
+.shatter-piece {
+  position: fixed;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border: 1px solid #b00;
+  border-radius: 3px;
+  z-index: 1000;
+  animation: shatterFly 0.7s ease-out forwards;
+}
+@keyframes shatterFly {
+  0% { opacity: 1; transform: translate(0,0) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(160deg) scale(0.5); }
+}
+
+/* 충격파 */
+.shockwave {
+  position: fixed;
+  width: 30px;
+  height: 30px;
+  border: 4px solid rgba(255,255,255,0.8);
+  border-radius: 50%;
+  transform: translate(-50%,-50%);
+  animation: shockExpand 0.4s ease-out forwards;
+  pointer-events:none;
+  z-index:999;
+}
+@keyframes shockExpand {
+  from { opacity: 1; transform: translate(-50%,-50%) scale(0.4); }
+  to { opacity: 0; transform: translate(-50%,-50%) scale(2.7); }
+}
+
+@media (max-width:640px){
+  .target { width: 150px; height: 150px; }
+  .target-text { font-size: 1.15rem; }
+  .fps-gun { width: 200px; height: 200px; }
+}
+</style>
+</head>
+<body>
+  <div class="game-container">
+    <div class="top-bar">
+      <div class="title">단어 사격장</div>
+      <div class="info-box" id="timer">남은 시간: 10초</div>
+      <div class="info-box" id="score">점수: 0</div>
+    </div>
+    <div class="question-box" id="questionBox">품사를 고르고 시작하세요 :)</div>
+
+    <!-- 가로 배열 과녁 -->
+    <div class="range-area">
+      <div class="target" data-idx="0"><div class="target-text">선지 1</div></div>
+      <div class="target" data-idx="1"><div class="target-text">선지 2</div></div>
+      <div class="target" data-idx="2"><div class="target-text">선지 3</div></div>
+      <div class="target" data-idx="3"><div class="target-text">선지 4</div></div>
+    </div>
+
+    <div class="bottom">
+      <button class="main-btn" id="startBtn" disabled>게임 시작</button>
+      <div class="message" id="messageBox"></div>
+    </div>
+
+    <!-- 초기 품사 선택 화면 -->
+    <div class="category-screen" id="categoryScreen">
+      <div class="category-title">출제할 단어 품사를 선택하세요</div>
+      <div class="category-row">
+        <button class="category-btn" data-pos="adj">형용사</button>
+        <button class="category-btn" data-pos="verb">동사</button>
+        <button class="category-btn" data-pos="noun">명사</button>
+        <button class="category-btn" data-pos="adv">부사</button>
+        <button class="category-btn" data-pos="etc">기타</button>
+      </div>
+      <div class="random-row">
+        <button class="random-btn" data-pos="random">랜덤(전체)</button>
+      </div>
+      <div style="color:rgba(255,255,255,0.5); font-size:0.8rem; margin-top:6px;">선택 즉시 게임을 시작합니다</div>
+    </div>
+  </div>
+
+  <!-- FPS 총기 -->
+  <div class="fps-gun">
+    <div class="m4-barrel"></div>
+    <div class="m4-front-sight"></div>
+    <div class="m4-rear-sight"></div>
+    <div class="m4-body"></div>
+    <div class="m4-mag"></div>
+    <div class="m4-handle"></div>
+    <div class="m4-hand"></div>
+  </div>
+
+<script>
+/*
+  단어는 품사 필드 pos 를 추가해서 관리합니다.
+  adj: 형용사, verb: 동사, noun: 명사, adv: 부사, etc: 기타
+*/
+const WORDS = [
+  { ko:"청소하다", en:"clean", pos:"verb" },
+  { ko:"엄격한", en:"strict", pos:"adj" },
+  { ko:"행복한", en:"happy", pos:"adj" },
+  { ko:"빠른", en:"fast", pos:"adj" },
+  { ko:"천천히", en:"slowly", pos:"adv" },
+  { ko:"운동하다", en:"exercise", pos:"verb" },
+  { ko:"준비하다", en:"prepare", pos:"verb" },
+  { ko:"확인하다", en:"check", pos:"verb" },
+  { ko:"도착하다", en:"arrive", pos:"verb" },
+  { ko:"떠나다", en:"leave", pos:"verb" },
+  { ko:"설명하다", en:"explain", pos:"verb" },
+  { ko:"기억하다", en:"remember", pos:"verb" },
+  { ko:"계획", en:"plan", pos:"noun" },
+  { ko:"공부하다", en:"study", pos:"verb" },
+  { ko:"친절한", en:"kind", pos:"adj" },
+  { ko:"어려운", en:"difficult", pos:"adj" },
+  { ko:"중요한", en:"important", pos:"adj" },
+  { ko:"안전한", en:"safe", pos:"adj" },
+  { ko:"위험한", en:"dangerous", pos:"adj" },
+  { ko:"싫어하다", en:"dislike", pos:"verb" },
+  /* 명사 조금 추가 */
+  { ko:"학생", en:"student", pos:"noun" },
+  { ko:"사과", en:"apple", pos:"noun" },
+  { ko:"책상", en:"desk", pos:"noun" },
+  { ko:"학교", en:"school", pos:"noun" },
+  /* 기타 */
+  { ko:"안녕하세요", en:"hello", pos:"etc" },
+  { ko:"감사합니다", en:"thanks", pos:"etc" }
+];
+
+const timerEl = document.getElementById("timer");
+const scoreEl = document.getElementById("score");
+const questionBox = document.getElementById("questionBox");
+const startBtn = document.getElementById("startBtn");
+const messageBox = document.getElementById("messageBox");
+const targets = document.querySelectorAll(".target");
+const barrelEl = document.querySelector(".m4-barrel");
+const categoryScreen = document.getElementById("categoryScreen");
+const categoryBtns = document.querySelectorAll(".category-btn, .random-btn");
+
+let score = 0;
+let correct = "";
+let count = 0;
+let timeLeft = 10;
+let playing = false;
+let timerId = null;
+// 선택된 품사 (random 이면 전체)
+let selectedPOS = "random";
+
+categoryBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    selectedPOS = btn.dataset.pos || "random";
+    categoryScreen.style.display = "none";
+    startBtn.disabled = false; // 혹시나 다시 쓸 때
+    startGame(); // 선택 즉시 시작
+  });
+});
+
+startBtn.onclick = () => {
+  if (selectedPOS) startGame();
+};
+
+targets.forEach(t => {
+  t.addEventListener("click", () => {
+    if (!playing) return;
+    const text = t.querySelector(".target-text").textContent.trim();
+    // 화염은 공통
+    createMuzzleFlash();
+    if (text === correct) {
+      // 정답 총알: 정답 과녁으로
+      createHitBullet(t);
+      handleCorrect(t);
+    } else {
+      // 오답 총알: 화면 왼쪽으로
+      createMissBullet();
+      handleWrong(false);
+    }
+  });
+});
+
+function startGame() {
+  score = 0;
+  count = 0;
+  playing = true;
+  scoreEl.textContent = `점수: ${score}`;
+  messageBox.textContent = "";
+  loadNextQuestion();
+}
+
+function loadNextQuestion() {
+  if (count >= 10) {
+    endGame();
+    return;
+  }
+  count++;
+  // 과녁 원상복구
+  targets.forEach(t => t.style.opacity = 1);
+
+  // 선택한 품사로 필터
+  let pool = WORDS;
+  if (selectedPOS !== "random") {
+    pool = WORDS.filter(w => w.pos === selectedPOS);
+  }
+  // 혹시 해당 품사 단어가 너무 적으면 전체로 fallback
+  if (pool.length < 4) {
+    pool = WORDS;
+  }
+
+  const q = pool[Math.floor(Math.random() * pool.length)];
+  correct = q.en;
+  questionBox.textContent = q.ko;
+
+  const opts = [correct];
+  while (opts.length < 4) {
+    const r = pool[Math.floor(Math.random() * pool.length)].en;
+    if (!opts.includes(r)) opts.push(r);
+  }
+  opts.sort(() => Math.random() - 0.5);
+  targets.forEach((t, i) => t.querySelector(".target-text").textContent = opts[i]);
+
+  resetTimer();
+}
+
+function resetTimer() {
+  clearInterval(timerId);
+  timeLeft = 10;
+  timerEl.textContent = `남은 시간: ${timeLeft}초`;
+  timerId = setInterval(() => {
+    timeLeft--;
+    timerEl.textContent = `남은 시간: ${timeLeft}초`;
+    if (timeLeft <= 0) {
+      clearInterval(timerId);
+      handleWrong(true);
+    }
+  }, 1000);
+}
+
+function handleCorrect(targetEl) {
+  clearInterval(timerId);
+  score++;
+  scoreEl.textContent = `점수: ${score}`;
+  messageBox.textContent = `Correct! Score: ${score}`;
+  messageBox.classList.add("flash-message");
+  createFireworks();
+  if (targetEl) createShatterAt(targetEl);
+  setTimeout(() => {
+    messageBox.textContent = "";
+    messageBox.classList.remove("flash-message");
+    if (playing) loadNextQuestion();
+  }, 2000);
+}
+
+function handleWrong(isTimeout) {
+  clearInterval(timerId);
+  if (!isTimeout) score = Math.max(0, score - 1);
+  scoreEl.textContent = `점수: ${score}`;
+  messageBox.textContent = `Try Again! Score: ${score}`;
+  messageBox.classList.add("flash-message");
+  createCryEmoji();
+  setTimeout(() => {
+    messageBox.textContent = "";
+    messageBox.classList.remove("flash-message");
+    if (playing) loadNextQuestion();
+  }, 2000);
+}
+
+function endGame() {
+  playing = false;
+  clearInterval(timerId);
+  messageBox.textContent = `게임 종료! 최종 점수 ${score}점. 다시 시작하려면 품사를 다시 선택하세요.`;
+  questionBox.textContent = "품사를 고르고 시작하세요 :)";
+  startBtn.disabled = true;
+  // 다시 품사 선택 화면 열어주기
+  categoryScreen.style.display = "flex";
+}
+
+/* ===== 이펙트들 ===== */
+function createMuzzleFlash() {
+  if (!barrelEl) return;
+  const rect = barrelEl.getBoundingClientRect();
+  const fx = document.createElement("div");
+  fx.className = "muzzle-flash";
+  fx.style.left = rect.left + 5 + "px";
+  fx.style.top = rect.top + rect.height/2 + "px";
+  document.body.appendChild(fx);
+  setTimeout(() => fx.remove(), 250);
+}
+
+// 정답 총알
+function createHitBullet(targetEl) {
+  if (!barrelEl) return;
+  const barrelRect = barrelEl.getBoundingClientRect();
+  const targetRect = targetEl.getBoundingClientRect();
+
+  const startX = barrelRect.left + 5;
+  const startY = barrelRect.top + barrelRect.height / 2;
+  const targetX = targetRect.left + targetRect.width / 2;
+  const targetY = targetRect.top + targetRect.height / 2;
+
+  const dx = targetX - startX;
+  const dy = targetY - startY;
+
+  const bullet = document.createElement("div");
+  bullet.className = "bullet-hit";
+  bullet.style.left = startX + "px";
+  bullet.style.top = startY + "px";
+
+  const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+  bullet.style.transform = `rotate(${angle}deg)`;
+
+  document.body.appendChild(bullet);
+
+  // 잔상 2~3개
+  for (let i = 0; i < 3; i++) {
+    const trail = document.createElement("div");
+    trail.className = "bullet-trail";
+    trail.style.left = startX - i*10 + "px";
+    trail.style.top = startY + "px";
+    trail.style.transform = `rotate(${angle}deg)`;
+    document.body.appendChild(trail);
+    setTimeout(() => trail.remove(), 250);
+  }
+
+  requestAnimationFrame(() => {
+    bullet.style.transition = "transform 0.35s linear";
+    bullet.style.transform = `translate(${dx}px, ${dy}px) rotate(${angle}deg)`;
+  });
+
+  setTimeout(() => bullet.remove(), 400);
+}
+
+// 오답 총알
+function createMissBullet() {
+  if (!barrelEl) return;
+  const rect = barrelEl.getBoundingClientRect();
+  const bullet = document.createElement("div");
+  bullet.className = "bullet-miss";
+  bullet.style.left = rect.left + 5 + "px";
+  bullet.style.top = rect.top + rect.height/2 + "px";
+  document.body.appendChild(bullet);
+  setTimeout(() => bullet.remove(), 600);
+}
+
+// 과녁 깨짐 + 충격파 강화
+function createShatterAt(targetEl) {
+  const rect = targetEl.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  targetEl.style.opacity = 0.15;
+
+  const pieces = 15; // 증가
+  for (let i = 0; i < pieces; i++) {
+    const piece = document.createElement("div");
+    piece.className = "shatter-piece";
+    piece.style.left = centerX + "px";
+    piece.style.top = centerY + "px";
+    const dx = (Math.random() * 200 - 100) + "px";
+    const dy = (Math.random() * 140 - 70) + "px";
+    piece.style.setProperty("--dx", dx);
+    piece.style.setProperty("--dy", dy);
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 700);
+  }
+
+  // 충격파
+  const shock = document.createElement("div");
+  shock.className = "shockwave";
+  shock.style.left = centerX + "px";
+  shock.style.top = centerY + "px";
+  document.body.appendChild(shock);
+  setTimeout(() => shock.remove(), 400);
+}
+
+function createFireworks() {
+  const c = document.createElement("div");
+  c.className = "fireworks-container";
+  for (let i = 0; i < 10; i++) {
+    const f = document.createElement("div");
+    f.className = "firework";
+    const a = Math.random() * Math.PI * 2;
+    const d = 70 + Math.random() * 50;
+    f.style.setProperty("--tx", `${Math.cos(a)*d}px`);
+    f.style.setProperty("--ty", `${Math.sin(a)*d}px`);
+    c.appendChild(f);
+  }
+  document.body.appendChild(c);
+  setTimeout(() => c.remove(), 2000);
+}
+
+function createCryEmoji() {
+  const e = document.createElement("div");
+  e.className = "cry-emoji";
+  e.textContent = "😭";
+  document.body.appendChild(e);
+  setTimeout(() => e.remove(), 2000);
+}
+</script>
+</body>
+</html>
